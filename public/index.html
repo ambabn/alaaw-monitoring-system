@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>अलाव अनुश्रवण पोर्टल — जिला प्रशासन, अम्बेडकरनगर | Alaaw Monitoring System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'Noto Sans Devanagari', 'system-ui', 'sans-serif'] },
+          colors: { navy: { 800: '#1e3a5f', 900: '#0f2544', 950: '#09182e' } }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background-color: #f1f5f9; color: #0f172a; overflow-x: hidden; font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .table-scroll::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 999px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+    .print-only { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      html, body { background: #fff !important; color: #000 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-shadow-none { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      table { font-size: 11px !important; width: 100% !important; }
+      th, td { padding: 6px 8px !important; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 no-print pointer-events-none"></div>
+
+  <!-- LOGIN SCREEN -->
+  <section id="login-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-navy-950 via-navy-900 to-slate-900">
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-white">
+      <div class="lg:col-span-5 bg-gradient-to-b from-navy-900 to-navy-950 text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+        <div class="relative z-10">
+          <div class="inline-flex items-center gap-2 bg-amber-500/15 border border-amber-400/30 text-amber-300 px-3 py-1 rounded-full text-[11px] font-semibold mb-5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>उत्तर प्रदेश शासन • जिला प्रशासन</span>
+          </div>
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shrink-0">
+              <i data-lucide="flame" class="w-7 h-7 text-white"></i>
+            </div>
+            <div>
+              <h1 class="text-xl font-extrabold leading-tight tracking-tight">अलाव अनुश्रवण पोर्टल</h1>
+              <p class="text-xs text-slate-300 font-medium">Alaaw Monitoring System (SQL Server)</p>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-6">
+            जिलाधिकारी कार्यालय, अम्बेडकरनगर — सभी <strong>7 नगर निकायों (24 चिन्हित सार्वजनिक स्थलों)</strong> पर शीतलहर के दृष्टिगत प्रतिदिन सुबह 6:00, दोपहर 11:00 व रात्रि 8:00 बजे अलाव व्यवस्था की लाइव एवं जियो-टैग्ड मॉनिटरिंग।
+          </p>
+        </div>
+        <div class="relative z-10 mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+          <span>अम्बेडकरनगर, उत्तर प्रदेश</span>
+          <span class="font-mono text-amber-300/90" id="login-live-clock">--:--:-- IST</span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-white">
+        <div class="mb-5">
+          <h2 class="text-xl font-bold text-navy-900">पोर्टल लॉगिन (Secure SQL Login)</h2>
+          <p class="text-xs text-slate-500 mt-1">DM Ma'am (Admin) अथवा संबंधित नगर निकाय EO के रूप में लॉगिन करें।</p>
+        </div>
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label for="login-userid" class="block text-xs font-bold text-slate-700 mb-1.5">यूजर आईडी (User ID)</label>
+            <input type="text" id="login-userid" required placeholder="dm_ambedkarnagar या eo_akbarpur" class="w-full h-11 px-4 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div>
+            <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1.5">पासवर्ड (Password)</label>
+            <input type="password" id="login-password" required placeholder="पासवर्ड दर्ज करें" class="w-full h-11 px-4 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-900" />
+          </div>
+          <div id="login-error" class="hidden items-center gap-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5">
+            <span id="login-error-text">अमान्य User ID या Password!</span>
+          </div>
+          <button type="submit" class="w-full h-11 bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+            <span>लॉगिन करें (Sign In)</span>
+          </button>
+        </form>
+        <div class="mt-6 pt-5 border-t border-slate-200">
+          <p class="text-[11px] font-bold text-slate-600 mb-2">क्विक लॉगिन (Default Credentials):</p>
+          <div class="mb-2">
+            <button type="button" onclick="quickFill('dm_ambedkarnagar','dm@2026')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer">DM Ma'am (dm_ambedkarnagar)</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            <button type="button" onclick="quickFill('eo_akbarpur','eo@123')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-navy-900 hover:text-white border cursor-pointer">Akbarpur</button>
+            <button type="button" onclick="quickFill('eo_tanda','eo@123')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-navy-900 hover:text-white border cursor-pointer">Tanda</button>
+            <button type="button" onclick="quickFill('eo_jalalpur','eo@123')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-navy-900 hover:text-white border cursor-pointer">Jalalpur</button>
+            <button type="button" onclick="quickFill('eo_kichhauchha','eo@123')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-navy-900 hover:text-white border cursor-pointer">Kichhauchha</button>
+            <button type="button" onclick="quickFill('eo_iltifatganj','eo@123')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-navy-900 hover:text-white border cursor-pointer">Iltifatganj</button>
+            <button type="button" onclick="quickFill('eo_jahangirganj','eo@123')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-navy-900 hover:text-white border cursor-pointer">Jahangirganj</button>
+            <button type="button" onclick="quickFill('eo_rajesultanpur','eo@123')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-navy-900 hover:text-white border cursor-pointer">Rajesultanpur</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTHENTICATED APP SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <header class="bg-navy-900 text-white border-b-4 border-amber-500 shadow-lg sticky top-0 z-40 no-print">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow shrink-0">
+            <i data-lucide="flame" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight">कार्यालय जिलाधिकारी, अम्बेडकरनगर</h1>
+            <p class="text-[11px] text-slate-300">Nagar Palika Alaaw Monitoring Portal • SQL Server Connected</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 h-9 px-3 rounded-lg bg-navy-950/70 border border-white/15 text-xs font-mono font-semibold text-amber-300" id="header-live-clock">--:--:-- IST</div>
+          <div class="flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white/10 border border-white/15 text-xs font-semibold" id="header-user-name">--</div>
+          <button type="button" onclick="openChangePasswordModal()" class="h-9 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">पासवर्ड बदलें</button>
+          <button type="button" onclick="handleLogout()" class="h-9 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">लॉगआउट</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+      <!-- DM DASHBOARD -->
+      <section id="dm-dashboard-view" class="hidden space-y-5 fade-in">
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="tab-btn-daily" onclick="switchDmTab('daily')" class="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-navy-900 text-white cursor-pointer">दैनिक डैशबोर्ड</button>
+            <button type="button" id="tab-btn-samiksha" onclick="switchDmTab('samiksha')" class="h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 cursor-pointer">दैनिक समीक्षा (Samiksha)</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="refreshFromServer()" class="h-9 px-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer">🔄 Live Refresh</button>
+            <button type="button" onclick="openManageEoPasswordsModal()" class="h-9 px-3 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold cursor-pointer">Manage EO Passwords</button>
+            <button type="button" onclick="exportDailyCSV()" class="h-9 px-3 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">CSV Export</button>
+            <button type="button" onclick="window.print()" class="h-9 px-3 rounded-lg bg-navy-900 text-white text-xs font-bold cursor-pointer">Print A4 PDF</button>
+          </div>
+        </div>
+
+        <div id="dm-tab-daily" class="space-y-4">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200"><p class="text-[11px] font-bold text-slate-500 uppercase">Total Locations</p><p id="kpi-total-locations" class="text-2xl font-extrabold text-navy-900">24</p></div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-emerald-600"><p class="text-[11px] font-bold text-emerald-700 uppercase">Uploaded</p><p id="kpi-uploaded" class="text-2xl font-extrabold text-emerald-700">0</p></div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-red-500"><p class="text-[11px] font-bold text-red-600 uppercase">Pending</p><p id="kpi-pending" class="text-2xl font-extrabold text-red-600">0</p></div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-amber-500"><p class="text-[11px] font-bold text-amber-700 uppercase">On-Time Rate</p><p id="kpi-ontime-rate" class="text-2xl font-extrabold text-amber-700">0%</p></div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+            <input type="date" id="filter-date" onchange="renderDmDashboard()" class="h-10 px-3 text-sm border rounded-xl bg-slate-50" />
+            <select id="filter-ulb" onchange="renderDmDashboard()" class="h-10 px-3 text-sm border rounded-xl bg-slate-50"><option value="ALL">सभी 7 नगर निकाय</option></select>
+            <select id="filter-slot" onchange="renderDmDashboard()" class="h-10 px-3 text-sm border rounded-xl bg-slate-50">
+              <option value="ALL">सभी 3 स्लॉट</option>
+              <option value="6am">Morning (6–7 AM)</option>
+              <option value="11am">Afternoon (11–12 PM)</option>
+              <option value="8pm">Night (8–9 PM)</option>
+            </select>
+            <input type="text" id="filter-search" oninput="renderDmDashboard()" placeholder="स्थान खोजें..." class="h-10 px-3 text-sm border rounded-xl bg-slate-50" />
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto table-scroll">
+            <table class="w-full text-left border-collapse min-w-[780px]">
+              <thead>
+                <tr class="bg-navy-900 text-white text-xs uppercase">
+                  <th class="py-3 px-4 font-bold">स्थान / नगर निकाय</th>
+                  <th class="py-3 px-3 font-bold text-center">प्रातः (6–7 AM)</th>
+                  <th class="py-3 px-3 font-bold text-center">दोपहर (11–12 PM)</th>
+                  <th class="py-3 px-3 font-bold text-center">रात्रि (8–9 PM)</th>
+                </tr>
+              </thead>
+              <tbody id="dm-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="dm-tab-samiksha" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border flex flex-wrap items-end gap-3 no-print">
+            <div><label class="block text-xs font-bold mb-1">From Date</label><input type="date" id="samiksha-from" onchange="renderSamikshaView()" class="h-10 px-3 text-sm border rounded-xl" /></div>
+            <div><label class="block text-xs font-bold mb-1">To Date</label><input type="date" id="samiksha-to" onchange="renderSamikshaView()" class="h-10 px-3 text-sm border rounded-xl" /></div>
+          </div>
+          <div class="bg-white rounded-2xl shadow-sm border overflow-x-auto table-scroll">
+            <table class="w-full text-left border-collapse min-w-[700px]">
+              <thead id="samiksha-matrix-head"></thead>
+              <tbody id="samiksha-matrix-body" class="divide-y text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- EO PORTAL -->
+      <section id="eo-portal-view" class="hidden space-y-5 fade-in">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-navy-900" id="eo-ulb-heading">EO Portal</h2>
+            <p class="text-xs text-slate-600">केवल निर्धारित 1-घंटे के IST समय के भीतर ही फोटो अपलोड मान्य होगी।</p>
+          </div>
+          <div class="bg-slate-50 border rounded-xl p-2 flex items-center gap-2 text-xs">
+            <label class="inline-flex items-center gap-1.5 font-bold cursor-pointer"><input type="checkbox" id="demo-time-toggle" onchange="toggleDemoTimeOverride()" /> Demo Time Override</label>
+            <select id="demo-time-slot" disabled onchange="updateLiveClockAndWindows()" class="h-8 px-2 border rounded">
+              <option value="06:15">06:15 AM (Morning OPEN)</option>
+              <option value="11:20">11:20 AM (Afternoon OPEN)</option>
+              <option value="20:15">08:15 PM (Night OPEN)</option>
+              <option value="15:00">03:00 PM (All CLOSED)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="eo-slot-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border overflow-hidden">
+            <div class="bg-navy-900 text-white px-5 py-3 font-bold">अलाव फोटो अपलोड फ़ॉर्म</div>
+            <form id="eo-upload-form" onsubmit="handleEoPhotoSubmit(event)" class="p-5 space-y-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold mb-1">ULB (Locked)</label><input type="text" id="eo-locked-ulb" readonly class="w-full h-10 px-3 text-sm font-bold bg-slate-100 border rounded-xl" /></div>
+                <div><label class="block text-xs font-bold mb-1">Date</label><input type="date" id="eo-upload-date" readonly class="w-full h-10 px-3 text-sm bg-slate-100 border rounded-xl" /></div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">स्थान चुनें (Location)</label>
+                <div class="flex gap-2">
+                  <select id="eo-location-select" class="flex-1 h-10 px-3 text-sm border rounded-xl"></select>
+                  <button type="button" onclick="document.getElementById('custom-location-box').classList.toggle('hidden')" class="h-10 px-3 rounded-xl bg-slate-100 border text-xs font-bold cursor-pointer">+ नया</button>
+                </div>
+                <div id="custom-location-box" class="hidden mt-2 flex gap-2">
+                  <input type="text" id="custom-location-input" placeholder="नए स्थान का नाम..." class="flex-1 h-9 px-3 text-xs border rounded-lg" />
+                  <button type="button" onclick="addCustomLocation()" class="h-9 px-4 bg-amber-600 text-white text-xs font-bold rounded-lg cursor-pointer">जोड़ें</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-slot="6am" onclick="selectEoSlot('6am')" class="eo-slot-btn p-2.5 rounded-xl border text-xs font-bold cursor-pointer">प्रातः 6 AM</button>
+                <button type="button" data-slot="11am" onclick="selectEoSlot('11am')" class="eo-slot-btn p-2.5 rounded-xl border text-xs font-bold cursor-pointer">दोपहर 11 AM</button>
+                <button type="button" data-slot="8pm" onclick="selectEoSlot('8pm')" class="eo-slot-btn p-2.5 rounded-xl border text-xs font-bold cursor-pointer">रात्रि 8 PM</button>
+              </div>
+              <div id="eo-window-lock-banner" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold"></div>
+              <label id="eo-camera-dropzone" class="flex flex-col items-center justify-center border-2 border-dashed border-amber-400 bg-amber-50/40 rounded-xl p-5 cursor-pointer text-center">
+                <span id="eo-photo-placeholder" class="text-xs font-bold text-slate-700">📷 कैमरा खोलें / फोटो कैप्चर करें</span>
+                <img id="eo-photo-preview" src="" class="hidden w-full max-h-48 object-cover rounded-lg" />
+                <input type="file" id="eo-camera-input" accept="image/*" capture="environment" onchange="handleEoPhotoSelected(event)" class="hidden" />
+              </label>
+              <div class="flex gap-2">
+                <input type="text" id="eo-gps-input" readonly placeholder="GPS coordinates..." class="flex-1 h-10 px-3 text-xs font-mono bg-slate-50 border rounded-xl" />
+                <button type="button" onclick="fetchEoGps()" class="h-10 px-3 bg-navy-900 text-white text-xs font-bold rounded-xl cursor-pointer">Fetch GPS</button>
+              </div>
+              <textarea id="eo-remarks-input" rows="2" placeholder="टिप्पणी (Optional)..." class="w-full px-3 py-2 text-xs border rounded-xl"></textarea>
+              <button type="submit" id="eo-submit-btn" class="w-full h-12 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm cursor-pointer disabled:opacity-50">DM Ma'am Dashboard पर अपलोड करें</button>
+            </form>
+          </div>
+          <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border overflow-hidden">
+            <div class="bg-slate-800 text-white px-5 py-3 flex justify-between font-bold text-sm"><span>आज की स्थिति</span><span id="eo-my-status-summary">--</span></div>
+            <div id="eo-my-locations-status" class="p-4 space-y-2 max-h-[550px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PHOTO ZOOM MODAL -->
+  <div id="photo-zoom-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden" onclick="event.stopPropagation()">
+      <div class="bg-navy-900 text-white px-4 py-3 flex justify-between items-center"><h3 id="zoom-title" class="font-bold text-sm">--</h3><button onclick="document.getElementById('photo-zoom-modal').classList.add('hidden')" class="cursor-pointer">✕</button></div>
+      <img id="zoom-image" src="" class="w-full max-h-[65vh] object-contain bg-black" />
+      <div class="p-3 text-xs space-y-1"><p id="zoom-meta" class="font-mono text-slate-600">--</p><p id="zoom-remarks" class="text-slate-800">--</p></div>
+    </div>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="change-password-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden" onclick="event.stopPropagation()">
+      <div class="bg-navy-900 text-white px-4 py-3 flex justify-between font-bold"><span>पासवर्ड बदलें</span><button onclick="document.getElementById('change-password-modal').classList.add('hidden')" class="cursor-pointer">✕</button></div>
+      <form onsubmit="handleChangePassword(event)" class="p-5 space-y-3">
+        <input type="password" id="cp-current" required placeholder="वर्तमान पासवर्ड" class="w-full h-10 px-3 border rounded-xl text-sm" />
+        <input type="password" id="cp-new" required minlength="4" placeholder="नया पासवर्ड (min 4)" class="w-full h-10 px-3 border rounded-xl text-sm" />
+        <input type="password" id="cp-confirm" required minlength="4" placeholder="पुष्टि करें" class="w-full h-10 px-3 border rounded-xl text-sm" />
+        <button type="submit" class="w-full h-10 bg-navy-900 text-white rounded-xl font-bold text-sm cursor-pointer">सेव करें</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MANAGE EO PASSWORDS MODAL -->
+  <div id="manage-eo-passwords-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden" onclick="event.stopPropagation()">
+      <div class="bg-navy-900 text-white px-4 py-3 flex justify-between font-bold"><span>Manage EO Passwords (SQL Server)</span><button onclick="document.getElementById('manage-eo-passwords-modal').classList.add('hidden')" class="cursor-pointer">✕</button></div>
+      <div class="p-4 overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100"><th class="p-2">ULB</th><th class="p-2">User ID</th><th class="p-2">Current</th><th class="p-2">New</th><th class="p-2">Action</th></tr></thead><tbody id="manage-eo-passwords-tbody" class="divide-y"></tbody></table></div>
+    </div>
+  </div>
+
+  <script>
+    const ULB_LIST = ['NPP Akbarpur', 'NPP Tanda', 'NPP Jalalpur', 'NP Kichhauchha', 'NP Iltifatganj', 'NP Jahangirganj', 'NP Rajesultanpur'];
+    const SLOTS = [
+      { id: '6am', label: 'प्रातः 6:00 AM', en: 'Morning', windowLabel: '06:00 AM – 07:00 AM', startHour: 6, endHour: 7 },
+      { id: '11am', label: 'दोपहर 11:00 AM', en: 'Afternoon', windowLabel: '11:00 AM – 12:00 PM', startHour: 11, endHour: 12 },
+      { id: '8pm', label: 'रात्रि 8:00 PM', en: 'Night', windowLabel: '08:00 PM – 09:00 PM', startHour: 20, endHour: 21 }
+    ];
+
+    let currentUser = null;
+    let locations = [];
+    let recordsByDate = {};
+    let eoSelectedSlot = '8pm';
+    let eoPhotoDataUrl = null;
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `${type === 'error' ? 'bg-red-700' : 'bg-emerald-700'} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold fade-in`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function getCurrentISTDate() {
+      const toggle = document.getElementById('demo-time-toggle');
+      const sel = document.getElementById('demo-time-slot');
+      if (toggle && toggle.checked && sel && sel.value) {
+        const [hh, mm] = sel.value.split(':').map(Number);
+        const d = new Date(); d.setHours(hh, mm, 0, 0); return d;
+      }
+      const now = new Date();
+      return new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 5.5 * 3600000);
+    }
+
+    function getTodayDateStr() {
+      const d = getCurrentISTDate();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function quickFill(id, pw) {
+      document.getElementById('login-userid').value = id;
+      document.getElementById('login-password').value = pw;
+    }
+
+    async function loadAllDataFromServer() {
+      const res = await fetch('/api/data');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load data');
+      locations = data.locations || [];
+      recordsByDate = data.recordsByDate || {};
+    }
+
+    async function refreshFromServer() {
+      try {
+        await loadAllDataFromServer();
+        renderDmDashboard();
+        renderSamikshaView();
+        showToast('SQL Server से लाइव डेटा अपडेट हो गया!');
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const id = document.getElementById('login-userid').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+      const errBox = document.getElementById('login-error');
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Login failed');
+        errBox.classList.add('hidden');
+        currentUser = data.user;
+        localStorage.setItem('alaaw_sql_session', JSON.stringify(currentUser));
+        await loadAllDataFromServer();
+        showAppForUser();
+        showToast(`स्वागत है, ${currentUser.name}!`);
+      } catch (err) {
+        errBox.classList.remove('hidden');
+        errBox.classList.add('flex');
+        document.getElementById('login-error-text').textContent = err.message;
+      }
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      localStorage.removeItem('alaaw_sql_session');
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function showAppForUser() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('header-user-name').textContent = currentUser.name;
+      const today = getTodayDateStr();
+      if (currentUser.role === 'DM') {
+        document.getElementById('dm-dashboard-view').classList.remove('hidden');
+        document.getElementById('eo-portal-view').classList.add('hidden');
+        const sel = document.getElementById('filter-ulb');
+        sel.innerHTML = '<option value="ALL">सभी 7 नगर निकाय</option>' + ULB_LIST.map(u => `<option value="${u}">${u}</option>`).join('');
+        document.getElementById('filter-date').value = today;
+        document.getElementById('samiksha-to').value = today;
+        const d7 = getCurrentISTDate(); d7.setDate(d7.getDate() - 6);
+        document.getElementById('samiksha-from').value = `${d7.getFullYear()}-${String(d7.getMonth()+1).padStart(2,'0')}-${String(d7.getDate()).padStart(2,'0')}`;
+        renderDmDashboard();
+      } else {
+        document.getElementById('dm-dashboard-view').classList.add('hidden');
+        document.getElementById('eo-portal-view').classList.remove('hidden');
+        document.getElementById('eo-ulb-heading').textContent = `${currentUser.name} — ${currentUser.ulb}`;
+        document.getElementById('eo-locked-ulb').value = currentUser.ulb;
+        document.getElementById('eo-upload-date').value = today;
+        populateEoLocations();
+        selectEoSlot(eoSelectedSlot);
+        renderEoOwnStatus();
+      }
+      updateLiveClockAndWindows();
+      lucide.createIcons();
+    }
+
+    function switchDmTab(tab) {
+      document.getElementById('dm-tab-daily').classList.toggle('hidden', tab !== 'daily');
+      document.getElementById('dm-tab-samiksha').classList.toggle('hidden', tab !== 'samiksha');
+      document.getElementById('tab-btn-daily').className = tab === 'daily' ? 'h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-navy-900 text-white cursor-pointer' : 'h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 cursor-pointer';
+      document.getElementById('tab-btn-samiksha').className = tab === 'samiksha' ? 'h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-navy-900 text-white cursor-pointer' : 'h-10 px-4 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 cursor-pointer';
+      if (tab === 'samiksha') renderSamikshaView(); else renderDmDashboard();
+    }
+
+    function renderDmDashboard() {
+      const dateStr = document.getElementById('filter-date').value || getTodayDateStr();
+      const ulbFilter = document.getElementById('filter-ulb').value;
+      const slotFilter = document.getElementById('filter-slot').value;
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+      const dayRecs = recordsByDate[dateStr] || [];
+      const filteredLocs = locations.filter(l => (ulbFilter === 'ALL' || l.ulb === ulbFilter) && (!q || l.name.toLowerCase().includes(q) || l.ulb.toLowerCase().includes(q)));
+      const lookup = {}; dayRecs.forEach(r => { lookup[`${r.locId}_${r.slotId}`] = r; });
+      const activeSlots = slotFilter === 'ALL' ? SLOTS : SLOTS.filter(s => s.id === slotFilter);
+      const expected = filteredLocs.length * activeSlots.length;
+      let up = 0; filteredLocs.forEach(l => activeSlots.forEach(s => { if (lookup[`${l.id}_${s.id}`]) up++; }));
+      document.getElementById('kpi-total-locations').textContent = filteredLocs.length;
+      document.getElementById('kpi-uploaded').textContent = up;
+      document.getElementById('kpi-pending').textContent = Math.max(0, expected - up);
+      document.getElementById('kpi-ontime-rate').textContent = (expected > 0 ? Math.round((up / expected) * 100) : 0) + '%';
+
+      const tbody = document.getElementById('dm-table-body');
+      tbody.innerHTML = filteredLocs.map(loc => {
+        const cols = SLOTS.map(s => {
+          if (slotFilter !== 'ALL' && s.id !== slotFilter) return '<td class="p-3 text-center text-slate-300">—</td>';
+          const rec = lookup[`${loc.id}_${s.id}`];
+          if (!rec) return '<td class="p-3"><div class="border border-dashed border-red-300 bg-red-50 rounded-xl p-2 text-center text-xs font-bold text-red-700">Pending</div></td>';
+          return `<td class="p-3"><div onclick='openZoom(${JSON.stringify(rec).replace(/'/g,"&#39;")})' class="cursor-pointer border rounded-xl overflow-hidden bg-white shadow-sm"><img src="${rec.photoUrl}" class="w-full h-24 object-cover" /><div class="p-1 text-[10px] flex justify-between"><span class="text-emerald-700 font-bold">On-Time</span><span class="font-mono">${rec.time}</span></div></div></td>`;
+        }).join('');
+        return `<tr class="hover:bg-slate-50"><td class="p-3"><div class="font-bold">${loc.name}</div><div class="text-xs text-amber-700 font-semibold">${loc.ulb}</div></td>${cols}</tr>`;
+      }).join('');
+    }
+
+    function openZoom(rec) {
+      document.getElementById('zoom-title').textContent = `${rec.locationName} (${rec.ulb})`;
+      document.getElementById('zoom-image').src = rec.photoUrl;
+      document.getElementById('zoom-meta').textContent = `${rec.date} | ${rec.slotId} | ${rec.time} | GPS: ${rec.gps}`;
+      document.getElementById('zoom-remarks').textContent = rec.remarks;
+      document.getElementById('photo-zoom-modal').classList.remove('hidden');
+    }
+
+    function renderSamikshaView() {
+      const f = document.getElementById('samiksha-from').value, t = document.getElementById('samiksha-to').value;
+      if (!f || !t) return;
+      const dates = []; let cur = new Date(f + 'T00:00:00'); const end = new Date(t + 'T00:00:00');
+      while (cur <= end && dates.length <= 31) {
+        dates.push(`${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}-${String(cur.getDate()).padStart(2,'0')}`);
+        cur.setDate(cur.getDate() + 1);
+      }
+      document.getElementById('samiksha-matrix-head').innerHTML = `<tr class="bg-navy-900 text-white text-xs"><th class="p-3">ULB</th>${dates.map(d=>`<th class="p-2 text-center">${d.slice(5)}</th>`).join('')}<th class="p-2 text-center">Total %</th></tr>`;
+      document.getElementById('samiksha-matrix-body').innerHTML = ULB_LIST.map(ulb => {
+        const exp = locations.filter(l => l.ulb === ulb).length * 3;
+        let totUp = 0, totExp = exp * dates.length;
+        const cells = dates.map(d => {
+          const up = (recordsByDate[d] || []).filter(r => r.ulb === ulb).length; totUp += up;
+          const pct = exp > 0 ? Math.round((up / exp) * 100) : 0;
+          const cls = pct >= 85 ? 'bg-emerald-100 text-emerald-900' : pct >= 60 ? 'bg-amber-100 text-amber-900' : 'bg-red-100 text-red-900';
+          return `<td class="p-2 text-center ${cls} font-bold">${pct}%<div class="text-[10px]">${up}/${exp}</div></td>`;
+        }).join('');
+        const ov = totExp > 0 ? Math.round((totUp / totExp) * 100) : 0;
+        return `<tr><td class="p-3 font-bold">${ulb}</td>${cells}<td class="p-2 text-center font-extrabold">${ov}%</td></tr>`;
+      }).join('');
+    }
+
+    function exportDailyCSV() {
+      const d = document.getElementById('filter-date').value || getTodayDateStr();
+      const rows = [['Date', 'ULB', 'Location', 'Slot', 'Time', 'GPS', 'Remarks']];
+      (recordsByDate[d] || []).forEach(r => rows.push([r.date, r.ulb, r.locationName, r.slotId, r.time, r.gps, r.remarks]));
+      const blob = new Blob([rows.map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Alaaw_${d}.csv`; a.click();
+    }
+
+    function populateEoLocations() {
+      document.getElementById('eo-location-select').innerHTML = locations.filter(l => l.ulb === currentUser.ulb).map(l => `<option value="${l.id}">${l.name}</option>`).join('');
+    }
+
+    async function addCustomLocation() {
+      const name = document.getElementById('custom-location-input').value.trim();
+      if (!name) return showToast('नाम दर्ज करें', 'error');
+      const newLoc = { id: 'custom_' + Date.now(), ulb: currentUser.ulb, name, gps: '26.4301° N, 82.5367° E' };
+      try {
+        const res = await fetch('/api/locations', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(newLoc) });
+        if (!res.ok) throw new Error('Error');
+        locations.push(newLoc); populateEoLocations(); document.getElementById('eo-location-select').value = newLoc.id;
+        document.getElementById('custom-location-input').value = '';
+        document.getElementById('custom-location-box').classList.add('hidden');
+        renderEoOwnStatus(); showToast('स्थान SQL Server में जुड़ गया!');
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    function toggleDemoTimeOverride() {
+      document.getElementById('demo-time-slot').disabled = !document.getElementById('demo-time-toggle').checked;
+      updateLiveClockAndWindows();
+    }
+
+    function selectEoSlot(id) {
+      eoSelectedSlot = id;
+      document.querySelectorAll('.eo-slot-btn').forEach(b => {
+        b.className = b.dataset.slot === id ? 'eo-slot-btn p-2.5 rounded-xl border text-xs font-bold bg-amber-500 text-navy-950 border-amber-600 cursor-pointer' : 'eo-slot-btn p-2.5 rounded-xl border text-xs font-bold bg-slate-50 text-slate-700 cursor-pointer';
+      });
+      updateLiveClockAndWindows();
+    }
+
+    function updateLiveClockAndWindows() {
+      const ist = getCurrentISTDate();
+      const t = ist.toLocaleTimeString('en-IN', { hour12: true }).toUpperCase() + ' IST';
+      if (document.getElementById('login-live-clock')) document.getElementById('login-live-clock').textContent = t;
+      if (document.getElementById('header-live-clock')) document.getElementById('header-live-clock').textContent = t;
+      if (!currentUser || currentUser.role !== 'EO') return;
+      const h = ist.getHours();
+      document.getElementById('eo-slot-cards').innerHTML = SLOTS.map(s => {
+        const open = h >= s.startHour && h < s.endHour;
+        return `<div class="rounded-2xl p-3 border ${open ? 'bg-emerald-50 border-emerald-300' : 'bg-white'}"><div class="flex justify-between font-bold text-xs"><span>${s.label}</span><span class="${open ? 'text-emerald-700' : 'text-red-600'}">${open ? 'OPEN' : 'CLOSED'}</span></div><div class="text-[11px] text-slate-500">${s.windowLabel} IST</div></div>`;
+      }).join('');
+      const sel = SLOTS.find(s => s.id === eoSelectedSlot);
+      const isOpen = sel && h >= sel.startHour && h < sel.endHour;
+      document.getElementById('eo-window-lock-banner').classList.toggle('hidden', isOpen);
+      if (!isOpen) document.getElementById('eo-window-lock-banner').textContent = `${sel.label} (${sel.windowLabel} IST) बंद है।`;
+      document.getElementById('eo-submit-btn').disabled = !isOpen;
+      document.getElementById('eo-camera-input').disabled = !isOpen;
+    }
+
+    function handleEoPhotoSelected(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = ev => { eoPhotoDataUrl = ev.target.result; document.getElementById('eo-photo-placeholder').classList.add('hidden'); const img = document.getElementById('eo-photo-preview'); img.src = eoPhotoDataUrl; img.classList.remove('hidden'); }; r.readAsDataURL(f);
+    }
+
+    function fetchEoGps() {
+      const loc = locations.find(l => l.id === document.getElementById('eo-location-select').value);
+      const fb = loc ? loc.gps : '26.4301° N, 82.5367° E';
+      if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { document.getElementById('eo-gps-input').value = `${p.coords.latitude.toFixed(4)}° N, ${p.coords.longitude.toFixed(4)}° E`; showToast('GPS प्राप्त हुआ!'); }, () => { document.getElementById('eo-gps-input').value = fb; });
+      else document.getElementById('eo-gps-input').value = fb;
+    }
+
+    async function handleEoPhotoSubmit(e) {
+      e.preventDefault();
+      if (!eoPhotoDataUrl) return showToast('कृपया फोटो कैप्चर करें', 'error');
+      const loc = locations.find(l => l.id === document.getElementById('eo-location-select').value);
+      const dateStr = document.getElementById('eo-upload-date').value || getTodayDateStr();
+      const timeStr = getCurrentISTDate().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', hour12:true }).toUpperCase();
+      const payload = { id: `${dateStr}_${loc.id}_${eoSelectedSlot}`, date: dateStr, locId: loc.id, ulb: loc.ulb, locationName: loc.name, slotId: eoSelectedSlot, time: timeStr, gps: document.getElementById('eo-gps-input').value || loc.gps, remarks: document.getElementById('eo-remarks-input').value.trim() || 'अलाव सुचारू रूप से जल रहा है।', status: 'on-time', photoUrl: eoPhotoDataUrl };
+      try {
+        const res = await fetch('/api/records', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        payload.photoUrl = data.photoUrl;
+        if (!recordsByDate[dateStr]) recordsByDate[dateStr] = [];
+        const i = recordsByDate[dateStr].findIndex(r => r.id === payload.id);
+        if (i >= 0) recordsByDate[dateStr][i] = payload; else recordsByDate[dateStr].push(payload);
+        eoPhotoDataUrl = null; document.getElementById('eo-photo-preview').classList.add('hidden'); document.getElementById('eo-photo-placeholder').classList.remove('hidden'); document.getElementById('eo-remarks-input').value = '';
+        renderEoOwnStatus(); showToast('फोटो SQL Server में सफलतापूर्वक अपलोड हुई!');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function renderEoOwnStatus() {
+      const today = getTodayDateStr();
+      const recs = recordsByDate[today] || [];
+      const myLocs = locations.filter(l => l.ulb === currentUser.ulb);
+      let up = 0;
+      document.getElementById('eo-my-locations-status').innerHTML = myLocs.map(l => {
+        const badges = SLOTS.map(s => {
+          const ok = recs.some(r => r.locId === l.id && r.slotId === s.id);
+          if (ok) up++;
+          return `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">${ok ? '✓' : '⏳'} ${s.en}</span>`;
+        }).join(' ');
+        return `<div class="p-3 border rounded-xl bg-slate-50"><div class="font-bold text-xs mb-1">${l.name}</div><div class="flex gap-1.5">${badges}</div></div>`;
+      }).join('');
+      document.getElementById('eo-my-status-summary').textContent = `${up} / ${myLocs.length * 3} Uploaded`;
+    }
+
+    function openChangePasswordModal() { document.getElementById('change-password-modal').classList.remove('hidden'); }
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      const cur = document.getElementById('cp-current').value, nw = document.getElementById('cp-new').value, cf = document.getElementById('cp-confirm').value;
+      if (nw !== cf) return showToast('नए पासवर्ड मेल नहीं खाते', 'error');
+      const res = await fetch('/api/change-password', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id: currentUser.id, currentPassword: cur, newPassword: nw, isAdminReset: false }) });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error, 'error');
+      document.getElementById('change-password-modal').classList.add('hidden');
+      showToast('पासवर्ड अपडेट हो गया!');
+    }
+
+    async function openManageEoPasswordsModal() {
+      const res = await fetch('/api/users'); const users = await res.json();
+      document.getElementById('manage-eo-passwords-tbody').innerHTML = users.filter(u => u.role === 'EO').map(u => `<tr><td class="p-2 font-bold">${u.ulb}</td><td class="p-2 font-mono">${u.id}</td><td class="p-2 font-mono">${u.password}</td><td class="p-2"><input id="npw-${u.id}" placeholder="नया पासवर्ड" class="border rounded px-2 h-7 w-28" /></td><td class="p-2 space-x-1"><button onclick="adminReset('${u.id}')" class="px-2 py-1 bg-navy-900 text-white rounded cursor-pointer">Save</button></td></tr>`).join('');
+      document.getElementById('manage-eo-passwords-modal').classList.remove('hidden');
+    }
+
+    async function adminReset(id) {
+      const nw = document.getElementById(`npw-${id}`).value.trim() || 'eo@123';
+      await fetch('/api/change-password', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ id, newPassword: nw, isAdminReset: true }) });
+      showToast(`${id} का पासवर्ड अपडेट हुआ!`); openManageEoPasswordsModal();
+    }
+
+    window.onload = async () => {
+      setInterval(updateLiveClockAndWindows, 1000);
+      const s = localStorage.getItem('alaaw_sql_session');
+      if (s) { try { currentUser = JSON.parse(s); await loadAllDataFromServer(); showAppForUser(); } catch {} }
+      lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
