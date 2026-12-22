@@ -17,10 +17,10 @@ if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR);
 
 // SQL Server Configuration
 const dbConfig = {
-  user: 'sa',
-  password: 'YOUR_SQL_PASSWORD', // SQL Server password yahan dalein
-  server: 'localhost',           // Database server IP ya hostname
-  database: 'AlaawMonitoringDB',
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  server: process.env.DB_SERVER,
+  database: process.env.DB_NAME,
   options: {
     encrypt: false,
     trustServerCertificate: true
